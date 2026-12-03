@@ -1337,7 +1337,7 @@
       // 驗證 PARTIAL 是否填寫備註
       const records = [];
       for (const [date, info] of Object.entries(state.draftAvailability)) {
-        if (info.status === 'PARTIAL' && !info.time_note.trim()) {
+        if (info.status === 'PARTIAL' && !String(info.time_note || '').trim()) {
           showToast(`請為 ${date} 輸入部分得閒的具體時間段！`, 'error');
           return;
         }
@@ -1345,7 +1345,7 @@
           records.push({
             date,
             status: info.status,
-            time_note: info.time_note.trim()
+            time_note: String(info.time_note || '').trim()
           });
         }
       }
