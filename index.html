@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="約出街">
   <title>約出街 · 朋友夾時間神器</title>
   <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +15,26 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- OneSignal SDK -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "YOUR_ONESIGNAL_APP_ID",
+      });
+      const savedRaw = localStorage.getItem('meetup_user');
+      if (savedRaw) {
+        try {
+          const parsed = JSON.parse(savedRaw);
+          const uname = typeof parsed === 'string' ? parsed : parsed.username;
+          if (uname) await OneSignal.login(uname);
+        } catch (e) {
+          await OneSignal.login(savedRaw);
+        }
+      }
+    });
+  </script>
   
   <script>
     tailwind.config = {
@@ -709,6 +732,11 @@
 
         state.currentUser = res.user;
         localStorage.setItem('meetup_user', JSON.stringify(res.user));
+        // 當使用者在畫面上按下登入並驗證成功時，立刻綁定 OneSignal 推播帳號
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        OneSignalDeferred.push(async function(OneSignal) {
+          await OneSignal.login(res.user.username); // 確保這裡傳入的是純名字字串，如 "Wallace"
+        });
         applyCloudData(res);
         enterAppShell();
         showToast(`歡迎回來，${res.user.username}！`, 'success');
@@ -722,6 +750,10 @@
 
     function handleLogout() {
       localStorage.removeItem('meetup_user');
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.logout();
+      });
       state.currentUser = null;
       state.events = [];
       state.participants = [];
